@@ -1,0 +1,50 @@
+#include <SPI.h>
+#include <MFRC522.h>
+
+#define SS_PIN    5
+#define RST_PIN   22
+#define LED_PIN   2 // Lampu indikator (LED bawaan ESP32)
+
+MFRC522 rfc(SS_PIN, RST_PIN);
+
+// GANTI DENGAN UID KARTU KAMU (Hasil dari langkah sebelumnya)
+String kartuTerdaftar = "83 21 3A 1B"; 
+
+void setup() {
+  Serial.begin(115200);
+  SPI.begin();
+  rfc.PCD_Init();
+  pinMode(LED_PIN, OUTPUT);
+  Serial.println("Sistem Siap. Silahkan Tap Kartu...");
+}
+
+void loop() {
+  if (!rfc.PICC_IsNewCardPresent() || !rfc.PICC_ReadCardSerial()) {
+    return;
+  }
+
+  // Mengambil UID dan mengubahnya ke String agar mudah dibandingkan
+  String uidSekarang = "";
+  for (byte i = 0; i < rfc.uid.size; i++) {
+    uidSekarang += String(rfc.uid.uidByte[i] < 0x10 ? " 0" : " ");
+    uidSekarang += String(rfc.uid.uidByte[i], HEX);
+  }
+  uidSekarang.toUpperCase();
+  uidSekarang.trim(); // Menghapus spasi di awal/akhir
+
+  Serial.print("Kartu di-tap: " + uidSekarang);
+
+  // LOGIKA CEK AKSES
+  if (uidSekarang == kartuTerdaftar) {
+    Serial.println(" -> AKSES DITERIMA!");
+    digitalWrite(LED_PIN, HIGH); // Nyalakan LED
+    delay(3000);                 // Biarkan menyala 3 detik
+    digitalWrite(LED_PIN, LOW);
+  } else {
+    Serial.println(" -> AKSES DITOLAK!");
+    // Kamu bisa tambahkan bunyi buzzer pendek di sini
+  }
+  
+  Serial.println("\nSilahkan Tap Kartu Lagi...");
+  delay(1000);
+}
